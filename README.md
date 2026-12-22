@@ -30,6 +30,22 @@
 
 ---
 
+## Dokumentasi Tampilan Aplikasi
+
+| Halaman Login | Halaman Register |
+| :---: | :---: |
+| ![Login](docs/screenshots/login.jpg) | ![Register](docs/screenshots/register.jpg) |
+
+| Portal Peserta (Ringkasan) | Tiket QR Digital |
+| :---: | :---: |
+| ![Peserta Ringkasan](docs/screenshots/peserta_ringkasan.jpg) | ![Tiket QR](docs/screenshots/peserta_tiket_qr.jpg) |
+
+| Konsol Petugas BKK |
+| :---: |
+| ![Petugas Dashboard](docs/screenshots/petugas_dashboard.png) |
+
+---
+
 ## Cakupan Pos BKK Cilacap (Simulasi)
 
 | Kode Pos | Lokasi | Jalur | Format Kode Tiket |
@@ -84,6 +100,8 @@ lib/
 │       ├── peserta_home_screen.dart
 │       └── petugas_home_screen.dart
 └── main.dart
+docs/
+└── screenshots/                      # Dokumentasi tampilan aplikasi
 test/
 └── widget_test.dart
 ```
