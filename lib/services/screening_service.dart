@@ -35,45 +35,33 @@ class ScreeningService extends ChangeNotifier {
     ScreeningQuestion(
       id: 'tb_batuk',
       category: 'PERTANYAAN 1 DARI 4 · KESEHATAN PERNAPASAN',
-      prompt:
-          'Apakah Anda mengalami batuk terus-menerus selama 2 minggu atau lebih?',
-      whyAsked:
-          'Mengapa ditanyakan? Batuk berkepanjangan membantu petugas menyiapkan masker dan jalur pemeriksaan yang lebih nyaman bagi Anda serta penumpang lain.',
-      helper:
-          'Termasuk batuk berdahak maupun kering yang belum membaik setelah pengobatan biasa.',
+      prompt: 'Apakah Anda mengalami batuk terus-menerus selama 2 minggu atau lebih?',
+      whyAsked: 'Mengapa ditanyakan? Batuk berkepanjangan membantu petugas menyiapkan masker dan jalur pemeriksaan yang lebih nyaman bagi Anda serta penumpang lain.',
+      helper: 'Termasuk batuk berdahak maupun kering yang belum membaik setelah pengobatan biasa.',
       isConfidentialHiv: false,
     ),
     ScreeningQuestion(
       id: 'tb_demam',
       category: 'PERTANYAAN 2 DARI 4 · KONDISI TUBUH',
-      prompt:
-          'Apakah Anda mengalami demam ringan berkepanjangan atau berkeringat di malam hari tanpa aktivitas?',
-      whyAsked:
-          'Mengapa ditanyakan? Gejala ini membantu petugas menilai apakah Anda perlu istirahat sejenak atau pengecekan suhu ringan saat tiba di pos.',
-      helper:
-          'Jawab sesuai kondisi yang dirasakan dalam 14 hari terakhir.',
+      prompt: 'Apakah Anda mengalami demam ringan berkepanjangan atau berkeringat di malam hari tanpa aktivitas?',
+      whyAsked: 'Mengapa ditanyakan? Gejala ini membantu petugas menilai apakah Anda perlu istirahat sejenak atau pengecekan suhu ringan saat tiba di pos.',
+      helper: 'Jawab sesuai kondisi yang dirasakan dalam 14 hari terakhir.',
       isConfidentialHiv: false,
     ),
     ScreeningQuestion(
       id: 'tb_kontak',
       category: 'PERTANYAAN 3 DARI 4 · RIWAYAT KONTAK',
-      prompt:
-          'Apakah dalam 3 bulan terakhir Anda tinggal serumah atau kontak erat dengan pasien TB aktif?',
-      whyAsked:
-          'Mengapa ditanyakan? Mengetahui riwayat kontak erat membantu tim kesehatan memberikan edukasi pencegahan sejak dini.',
-      helper:
-          'Pelaut atau kru kapal yang berbagi kabin kerja juga termasuk kontak erat.',
+      prompt: 'Apakah dalam 3 bulan terakhir Anda tinggal serumah atau kontak erat dengan pasien TB aktif?',
+      whyAsked: 'Mengapa ditanyakan? Mengetahui riwayat kontak erat membantu tim kesehatan memberikan edukasi pencegahan sejak dini.',
+      helper: 'Pelaut atau kru kapal yang berbagi kabin kerja juga termasuk kontak erat.',
       isConfidentialHiv: false,
     ),
     ScreeningQuestion(
       id: 'hiv_rahasia',
       category: 'PERTANYAAN 4 DARI 4 · LAYANAN KONSELING PRIVAT',
-      prompt:
-          'Apakah Anda memiliki riwayat risiko paparan HIV atau ingin dijadwalkan layanan konseling VCT tertutup?',
-      whyAsked:
-          'Mengapa ditanyakan? Kami ingin memastikan siapa pun yang membutuhkan konsultasi VCT mendapat akses ruang privat secara aman tanpa terlihat di antrean umum.',
-      helper:
-          'Bersifat opsional & rahasia. Jawaban ini dikunci terpisah dan TIDAK tampil di daftar antrean loket umum.',
+      prompt: 'Apakah Anda memiliki riwayat risiko paparan HIV atau ingin dijadwalkan layanan konseling VCT tertutup?',
+      whyAsked: 'Mengapa ditanyakan? Kami ingin memastikan siapa pun yang membutuhkan konsultasi VCT mendapat akses ruang privat secara aman tanpa terlihat di antrean umum.',
+      helper: 'Bersifat opsional & rahasia. Jawaban ini dikunci terpisah dan TIDAK tampil di daftar antrean loket umum.',
       isConfidentialHiv: true,
     ),
   ];
@@ -163,7 +151,7 @@ class ScreeningService extends ChangeNotifier {
           .select()
           .order('created_at', ascending: false);
 
-      if (rows is List && rows.isNotEmpty) {
+      if (rows.isNotEmpty) {
         for (final raw in rows) {
           final map = Map<String, dynamic>.from(raw as Map);
           final ticket = _mapRowToTicket(map);
@@ -184,7 +172,7 @@ class ScreeningService extends ChangeNotifier {
     return [
       ActivityTimelineItem(
         title: 'Paspor Kesehatan Diterbitkan',
-        detail: 'Kode tiket ${ticket.ticketCode} terikat ke ${pos.shortName}.',
+        detail: 'Kode tiket ${ticket.ticketCode} terikat ke${pos.shortName}.',
         timeLabel: 'Aktif',
         isCompleted: true,
       ),
@@ -192,9 +180,7 @@ class ScreeningService extends ChangeNotifier {
         title: hasEval
             ? 'Skrining Mandiri TB & HIV Selesai'
             : 'Menunggu Skrining Mandiri TB & HIV',
-        detail: hasEval
-            ? ticket.evaluation!.tbSummary
-            : 'Lengkapi deklarasi perjalanan & 4 pertanyaan singkat (±2 menit).',
+        detail: hasEval ? ticket.evaluation!.tbSummary : 'Lengkapi deklarasi perjalanan & 4 pertanyaan singkat (±2 menit).',
         timeLabel: hasEval ? 'Tercatat' : 'Tertunda',
         isCompleted: hasEval,
       ),
@@ -263,7 +249,8 @@ class ScreeningService extends ChangeNotifier {
         status: ScreeningStatus.tindakLanjut,
         tbSummaryLabel: 'Perlu evaluasi (2/3 indikator TB)',
         hivPrivacyCode: 'HIV-LOCKED-03',
-        officerNote: 'Diarahkan untuk konsultasi tertutup di Pos Kesehatan Terminal.',
+        officerNote:
+            'Diarahkan untuk konsultasi tertutup di Pos Kesehatan Terminal.',
         issuedAt: now.subtract(const Duration(hours: 1, minutes: 20)),
         expiresAt: now.add(const Duration(hours: 22, minutes: 40)),
         filledAt: now.subtract(const Duration(hours: 1, minutes: 10)),
@@ -291,8 +278,10 @@ class ScreeningService extends ChangeNotifier {
 
     if (index != -1) {
       final existing = _tickets[index];
-      final syncedCode =
-          _syncTicketCodeWithPos(existing.ticketCode, user.activePosCode);
+      final syncedCode = _syncTicketCodeWithPos(
+        existing.ticketCode,
+        user.activePosCode,
+      );
       if (existing.posCode != user.activePosCode ||
           existing.ticketCode != syncedCode) {
         final updated = existing.copyWith(
@@ -389,12 +378,9 @@ class ScreeningService extends ChangeNotifier {
         : 'Tidak ada permintaan konseling khusus (rincian terkunci).';
 
     final recommendation = switch (risk) {
-      ScreeningRisk.prioritasTindakLanjut =>
-        'Tidak perlu khawatir — hasil ini bukan diagnosis medis. Tunjukkan tiket di pos untuk konsultasi tertutup bersama petugas.',
-      ScreeningRisk.perhatian =>
-        'Tunjukkan tiket Anda di loket pos tujuan untuk pengecekan singkat dan arahan petugas.',
-      ScreeningRisk.rendah =>
-        'Tiket Anda siap dipindai. Bawa KTP/Paspor/Buku Pelaut dan tunjukkan kode QR saat tiba di loket.',
+      ScreeningRisk.prioritasTindakLanjut => 'Tidak perlu khawatir — hasil ini bukan diagnosis medis. Tunjukkan tiket di pos untuk konsultasi tertutup bersama petugas.',
+      ScreeningRisk.perhatian => 'Tunjukkan tiket Anda di loket pos tujuan untuk pengecekan singkat dan arahan petugas.',
+      ScreeningRisk.rendah => 'Tiket Anda siap dipindai. Bawa KTP/Paspor/Buku Pelaut dan tunjukkan kode QR saat tiba di loket.',
     };
 
     final now = DateTime.now();
@@ -555,17 +541,20 @@ class ScreeningService extends ChangeNotifier {
     String? posCodeFilter,
   }) {
     final normalizedQuery = query.trim().toLowerCase();
-    return _tickets.where((ticket) {
-      final matchesStatus =
-          statusFilter == null || ticket.status == statusFilter;
-      final matchesPos =
-          posCodeFilter == null || ticket.posCode == posCodeFilter;
-      final matchesQuery = normalizedQuery.isEmpty ||
-          ticket.participantName.toLowerCase().contains(normalizedQuery) ||
-          ticket.ticketCode.toLowerCase().contains(normalizedQuery) ||
-          ticket.posCode.toLowerCase().contains(normalizedQuery);
-      return matchesStatus && matchesPos && matchesQuery;
-    }).toList(growable: false);
+    return _tickets
+        .where((ticket) {
+          final matchesStatus =
+              statusFilter == null || ticket.status == statusFilter;
+          final matchesPos =
+              posCodeFilter == null || ticket.posCode == posCodeFilter;
+          final matchesQuery =
+              normalizedQuery.isEmpty ||
+              ticket.participantName.toLowerCase().contains(normalizedQuery) ||
+              ticket.ticketCode.toLowerCase().contains(normalizedQuery) ||
+              ticket.posCode.toLowerCase().contains(normalizedQuery);
+          return matchesStatus && matchesPos && matchesQuery;
+        })
+        .toList(growable: false);
   }
 
   Future<ScreeningTicketModel?> verifyTicket({
@@ -586,8 +575,7 @@ class ScreeningService extends ChangeNotifier {
               'Terverifikasi petugas di ${PosBkkCatalog.byCode(previous.posCode).shortName}.',
             ScreeningStatus.tindakLanjut =>
               'Diarahkan untuk konsultasi tertutup di ruang karantina.',
-            ScreeningStatus.menunggu =>
-              'Dikembalikan ke antrean menunggu.',
+            ScreeningStatus.menunggu => 'Dikembalikan ke antrean menunggu.',
           }
         : officerNote.trim();
 
@@ -610,15 +598,18 @@ class ScreeningService extends ChangeNotifier {
     final client = _client;
     if (client != null && client.auth.currentUser != null) {
       try {
-        await client.from('tickets').update({
-          'status': newStatus.name,
-          'is_used': newStatus == ScreeningStatus.terverifikasi,
-          'officer_note': cleanNote,
-          'verified_by': officerName ?? 'Petugas BKK Cilacap',
-          'scanned_at': now.toIso8601String(),
-          'scanned_by': client.auth.currentUser!.id,
-          'updated_at': now.toIso8601String(),
-        }).eq('ticket_code', updated.ticketCode);
+        await client
+            .from('tickets')
+            .update({
+              'status': newStatus.name,
+              'is_used': newStatus == ScreeningStatus.terverifikasi,
+              'officer_note': cleanNote,
+              'verified_by': officerName ?? 'Petugas BKK Cilacap',
+              'scanned_at': now.toIso8601String(),
+              'scanned_by': client.auth.currentUser!.id,
+              'updated_at': now.toIso8601String(),
+            })
+            .eq('ticket_code', updated.ticketCode);
       } catch (e) {
         debugPrint('Supabase verifyTicket error: $e');
       }
@@ -658,9 +649,11 @@ class ScreeningService extends ChangeNotifier {
     TravelDeclaration? declaration;
     if (declRaw is Map) {
       declaration = TravelDeclaration(
-        travelerCategory: (declRaw['travelerCategory'] as String?) ?? 'Penumpang',
+        travelerCategory:
+            (declRaw['travelerCategory'] as String?) ?? 'Penumpang',
         direction: (declRaw['direction'] as String?) ?? 'Keberangkatan',
-        originOrDestination: (declRaw['originOrDestination'] as String?) ?? 'Cilacap',
+        originOrDestination:
+            (declRaw['originOrDestination'] as String?) ?? 'Cilacap',
         travelDateLabel: (declRaw['travelDateLabel'] as String?) ?? 'Hari Ini',
       );
     }
@@ -670,7 +663,8 @@ class ScreeningService extends ChangeNotifier {
         ? indicatorsRaw.map((e) => e.toString()).toList()
         : <String>[];
 
-    final createdAt = DateTime.tryParse(map['created_at']?.toString() ?? '') ??
+    final createdAt =
+        DateTime.tryParse(map['created_at']?.toString() ?? '') ??
         DateTime.now();
     return ScreeningTicketModel(
       ticketCode: (map['ticket_code'] as String?) ?? 'BKK-P01-0000',
@@ -684,15 +678,16 @@ class ScreeningService extends ChangeNotifier {
       hivPrivacyCode: (map['hiv_privacy_code'] as String?) ?? 'HIV-LOCKED',
       officerNote: (map['officer_note'] as String?) ?? '',
       issuedAt: createdAt,
-      expiresAt: DateTime.tryParse(map['expires_at']?.toString() ?? '') ??
+      expiresAt:
+          DateTime.tryParse(map['expires_at']?.toString() ?? '') ??
           createdAt.add(const Duration(hours: 24)),
       filledAt: DateTime.tryParse(map['filled_at']?.toString() ?? ''),
       verifiedAt: DateTime.tryParse(map['scanned_at']?.toString() ?? ''),
       verifiedBy: map['verified_by'] as String?,
       tbTriggeredIndicators: indicators,
       declaration: declaration,
-      updatedAt: DateTime.tryParse(map['updated_at']?.toString() ?? '') ??
-          createdAt,
+      updatedAt:
+          DateTime.tryParse(map['updated_at']?.toString() ?? '') ?? createdAt,
     );
   }
 }

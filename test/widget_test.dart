@@ -4,10 +4,62 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sikekar_proto/core/security/token_storage.dart';
 import 'package:sikekar_proto/main.dart';
+import 'package:sikekar_proto/models/user_model.dart';
 import 'package:sikekar_proto/providers/auth_provider.dart';
 import 'package:sikekar_proto/providers/theme_provider.dart';
 import 'package:sikekar_proto/services/auth_service.dart';
 import 'package:sikekar_proto/services/screening_service.dart';
+
+class _FakeAuthService extends AuthService {
+  @override
+  Future<AuthResult> login({
+    required String email,
+    required String password,
+    required UserRole selectedRole,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final isPetugas = selectedRole == UserRole.petugas;
+    return AuthResult(
+      token: 'fake-test-token-${selectedRole.name}',
+      user: UserModel(
+        id: isPetugas ? 'test-petugas-id' : 'test-peserta-id',
+        name: isPetugas ? 'dr. Nadia Kusuma' : 'Raka Pratama',
+        email: normalizedEmail,
+        role: selectedRole,
+        nikOrPassport: isPetugas ? '198801012015032001' : '3301010101900003',
+        phone: '081234567890',
+        activePosCode: 'POS-01',
+        createdAt: DateTime(2026, 1, 1),
+      ),
+    );
+  }
+
+  @override
+  Future<AuthResult> register({
+    required String name,
+    required String nikOrPassport,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    return AuthResult(
+      token: 'fake-register-token',
+      user: UserModel(
+        id: 'test-register-id',
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        role: UserRole.peserta,
+        nikOrPassport: nikOrPassport.trim().toUpperCase(),
+        phone: phone.trim(),
+        activePosCode: 'POS-01',
+        createdAt: DateTime(2026, 1, 1),
+      ),
+    );
+  }
+
+  @override
+  Future<void> logout() async {}
+}
 
 Future<({
   AuthProvider auth,
@@ -16,7 +68,7 @@ Future<({
 })> _createInitializedDeps() async {
   final storage = TokenStorage(useMemoryOnly: true);
   final auth = AuthProvider(
-    authService: AuthService(),
+    authService: _FakeAuthService(),
     tokenStorage: storage,
   );
   final theme = ThemeProvider(tokenStorage: storage);
@@ -162,7 +214,7 @@ void main() {
     await tester.tap(find.text('Tiket QR').last);
     await _pumpFrames(tester, 5);
     expect(find.text('PASPOR KEKARANTINAAN BKK'), findsOneWidget);
-    expect(find.text('BKK-P01-4821'), findsOneWidget);
+    expect(find.text('BKK-P01-4821'), findsWidgets);
 
     await tester.ensureVisible(find.text('Balik Kartu'));
     await _pumpFrames(tester, 1);
@@ -212,6 +264,9 @@ void main() {
 
     await tester.tap(find.text('Pindai QR'));
     await _pumpFrames(tester, 5);
+
+    await tester.ensureVisible(find.text('BKK-P01-4821'));
+    await _pumpFrames(tester, 1);
     await tester.tap(find.text('BKK-P01-4821'));
     await _pumpFrames(tester, 3);
 

@@ -877,61 +877,6 @@ class SimQrCodeBox extends StatelessWidget {
   }
 }
 
-class _SimQrPainter extends CustomPainter {
-  _SimQrPainter({required this.data, required this.foreground});
-
-  final String data;
-  final Color foreground;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const grid = 21;
-    final cell = size.width / grid;
-    final paint = Paint()..color = foreground;
-    final seed = data.codeUnits.fold<int>(17, (acc, c) => acc * 31 + c);
-
-    bool isFinder(int r, int c) {
-      final topLeft = r < 7 && c < 7;
-      final topRight = r < 7 && c >= grid - 7;
-      final bottomLeft = r >= grid - 7 && c < 7;
-      return topLeft || topRight || bottomLeft;
-    }
-
-    bool finderFilled(int r, int c) {
-      final lr = r >= grid - 7 ? r - (grid - 7) : r;
-      final lc = c >= grid - 7 ? c - (grid - 7) : c;
-      if (lr == 0 || lr == 6 || lc == 0 || lc == 6) return true;
-      if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
-      return false;
-    }
-
-    for (var r = 0; r < grid; r++) {
-      for (var c = 0; c < grid; c++) {
-        bool filled;
-        if (isFinder(r, c)) {
-          filled = finderFilled(r, c);
-        } else if (r == 6 || c == 6) {
-          filled = (r + c).isEven;
-        } else {
-          final hash = ((r * 37 + c * 73 + seed) ^ (seed >> 3)) & 0xFF;
-          filled = hash % 11 < 5;
-        }
-        if (filled) {
-          canvas.drawRect(
-            Rect.fromLTWH(c * cell, r * cell, cell - 0.35, cell - 0.35),
-            paint,
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SimQrPainter oldDelegate) {
-    return oldDelegate.data != data || oldDelegate.foreground != foreground;
-  }
-}
-
 /// Kartu Paspor Kesehatan Eksekutif: 3D perspective tilt mengikuti kursor + foil sheen
 /// sangat tipis + flip 180° sumbu Y saat diketuk "Balik Kartu".
 class Interactive3DHealthPass extends StatefulWidget {

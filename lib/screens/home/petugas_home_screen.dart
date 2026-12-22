@@ -1356,7 +1356,7 @@ class _PetugasHomeScreenState extends State<PetugasHomeScreen> {
                             border: Border.all(
                               color: matchedTicket != null
                                   ? Colors.greenAccent
-                                  : Colors.white.withOpacity(0.85),
+                                  : Colors.white.withValues(alpha: 0.85),
                               width: 2.5,
                             ),
                           ),
@@ -1367,7 +1367,7 @@ class _PetugasHomeScreenState extends State<PetugasHomeScreen> {
                 : Center(
                     child: Text(
                       'Kamera dijeda',
-                      style: TextStyle(color: Colors.white.withOpacity(0.8)),
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
                     ),
                   ),
           ),

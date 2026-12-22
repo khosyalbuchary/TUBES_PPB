@@ -25,10 +25,10 @@ Future<void> main() async {
   if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
     await Supabase.initialize(
       url: supabaseUrl,
-      anonKey: supabaseAnonKey,
+      publishableKey: supabaseAnonKey,
     );
   }
-  
+
   final tokenStorage = TokenStorage();
   final authService = AuthService();
   final screeningService = ScreeningService();
@@ -38,10 +38,7 @@ Future<void> main() async {
   );
   final themeProvider = ThemeProvider(tokenStorage: tokenStorage);
 
-  await Future.wait([
-    authProvider.restoreSession(),
-    themeProvider.loadTheme(),
-  ]);
+  await Future.wait([authProvider.restoreSession(), themeProvider.loadTheme()]);
 
   runApp(
     SiKekarApp(
@@ -85,11 +82,9 @@ class _SiKekarAppState extends State<SiKekarApp> {
     _ownsTheme = widget.themeProvider == null;
     _ownsScreening = widget.screeningService == null;
 
-    _authProvider = widget.authProvider ??
-        AuthProvider(
-          authService: AuthService(),
-          tokenStorage: _tokenStorage,
-        );
+    _authProvider =
+        widget.authProvider ??
+        AuthProvider(authService: AuthService(), tokenStorage: _tokenStorage);
     if (_ownsAuth && !_authProvider.isInitialized) {
       _authProvider.restoreSession();
     }
@@ -119,7 +114,9 @@ class _SiKekarAppState extends State<SiKekarApp> {
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
         ChangeNotifierProvider<ThemeProvider>.value(value: _themeProvider),
-        ChangeNotifierProvider<ScreeningService>.value(value: _screeningService),
+        ChangeNotifierProvider<ScreeningService>.value(
+          value: _screeningService,
+        ),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, theme, _) {
