@@ -34,11 +34,11 @@
 
 | Halaman Login | Halaman Register |
 | :---: | :---: |
-| ![Login](docs/screenshots/login.jpg) | ![Register](docs/screenshots/register.jpg) |
+| ![Login](docs/screenshots/login.png) | ![Register](docs/screenshots/register.png) |
 
 | Portal Peserta (Ringkasan) | Tiket QR Digital |
 | :---: | :---: |
-| ![Peserta Ringkasan](docs/screenshots/peserta_ringkasan.jpg) | ![Tiket QR](docs/screenshots/peserta_tiket_qr.jpg) |
+| ![Peserta Ringkasan](docs/screenshots/peserta_ringkasan.png) | ![Tiket QR](docs/screenshots/peserta_tiket_qr.png) |
 
 | Konsol Petugas BKK |
 | :---: |
