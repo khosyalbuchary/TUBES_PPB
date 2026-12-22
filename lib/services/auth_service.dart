@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../models/user_model.dart';
@@ -12,13 +14,13 @@ class AuthResult {
   final UserModel user;
 }
 
-/// Stub layanan autentikasi SiKekar (mode simulasi lokal sebelum integrasi API).
+/// Layanan autentikasi SiKekar terintegrasi Supabase Auth & tabel profiles.
 class AuthService {
+  SupabaseClient get _client => Supabase.instance.client;
   static String get apiBaseUrl {
-    if (dotenv.isInitialized) {
-      return dotenv.env['API_BASE_URL'] ?? 'http://localhost:8000/api';
-    }
-    return 'http://localhost:8000/api';
+    return dotenv.isInitialized
+        ? (dotenv.env['SUPABASE_URL'] ?? '')
+        : '';
   }
 
   static const testPesertaEmail = 'peserta@bkkcilacap.go.id';
@@ -26,43 +28,11 @@ class AuthService {
   static const testPetugasEmail = 'petugas@bkkcilacap.go.id';
   static const testPetugasPassword = 'Petugas123!';
 
-  final Map<String, ({UserModel user, String password})> _registeredUsers = {
-    testPesertaEmail: (
-      user: UserModel(
-        id: 'usr-pst-001',
-        name: 'Raka Pratama',
-        email: testPesertaEmail,
-        role: UserRole.peserta,
-        nikOrPassport: '3301121405980003',
-        phone: '081228450911',
-        activePosCode: 'POS-01',
-        createdAt: DateTime(2026, 12, 18),
-      ),
-      password: testPesertaPassword,
-    ),
-    testPetugasEmail: (
-      user: UserModel(
-        id: 'usr-ptg-001',
-        name: 'dr. Nadia Kusuma',
-        email: testPetugasEmail,
-        role: UserRole.petugas,
-        nikOrPassport: '199104192019022001',
-        phone: '081126094402',
-        activePosCode: 'POS-01',
-        createdAt: DateTime(2026, 12, 10),
-      ),
-      password: testPetugasPassword,
-    ),
-  };
-
   Future<AuthResult> login({
     required String email,
     required String password,
     required UserRole selectedRole,
   }) async {
-    // TODO(api): Hubungkan ke POST $apiBaseUrl/auth/login dan simpan token JWT resmi.
-    await Future<void>.delayed(const Duration(milliseconds: 280));
-
     final normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail.isEmpty || !normalizedEmail.contains('@')) {
       throw const AuthException('Format email belum valid.');
@@ -71,41 +41,50 @@ class AuthService {
       throw const AuthException('Kata sandi minimal 6 karakter.');
     }
 
-    final existing = _registeredUsers[normalizedEmail];
-    if (existing != null) {
-      if (existing.password != password) {
-        throw const AuthException('Kata sandi tidak cocok untuk akun uji tersebut.');
+    try {
+      final response = await _client.auth.signInWithPassword(
+        email: normalizedEmail,
+        password: password,
+      );
+
+      final sbUser = response.user;
+      final session = response.session;
+      if (sbUser == null || session == null) {
+        throw const AuthException('Gagal masuk. Sesi tidak ditemukan.');
       }
-      if (existing.user.role != selectedRole) {
+
+      final profile = await _client
+          .from('profiles')
+          .select()
+          .eq('id', sbUser.id)
+          .maybeSingle();
+
+      final user = _mapProfileToUserModel(
+        sbUser: sbUser,
+        profile: profile,
+        fallbackRole: selectedRole,
+      );
+
+      // Validasi kesesuaian peran dengan switcher di halaman login
+      if (user.role != selectedRole) {
+        await _client.auth.signOut();
         throw AuthException(
-          'Akun ini terdaftar sebagai ${existing.user.role.label}. '
+          'Akun ini terdaftar sebagai ${user.role.label}. '
           'Ubah switcher peran terlebih dahulu.',
         );
       }
+
       return AuthResult(
-        token: _generateSimToken(existing.user),
-        user: existing.user,
+        token: session.accessToken,
+        user: user,
       );
+    } on sb.AuthException catch (e) {
+      throw AuthException(_translateAuthError(e.message));
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException('Terjadi kesalahan saat masuk: $e');
     }
-
-    final derivedName = _deriveDisplayName(normalizedEmail);
-    final simulatedUser = UserModel(
-      id: 'usr-${selectedRole.name}-${normalizedEmail.hashCode.abs() % 900 + 100}',
-      name: derivedName,
-      email: normalizedEmail,
-      role: selectedRole,
-      nikOrPassport: selectedRole == UserRole.peserta
-          ? '3301082103960004'
-          : '198911032018011002',
-      phone: '081391004422',
-      activePosCode: 'POS-01',
-      createdAt: DateTime.now(),
-    );
-
-    return AuthResult(
-      token: _generateSimToken(simulatedUser),
-      user: simulatedUser,
-    );
   }
 
   Future<AuthResult> register({
@@ -115,9 +94,6 @@ class AuthService {
     required String phone,
     required String password,
   }) async {
-    // TODO(api): Hubungkan ke POST $apiBaseUrl/auth/register.
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-
     final normalizedEmail = email.trim().toLowerCase();
     if (name.trim().length < 3) {
       throw const AuthException('Nama lengkap minimal 3 karakter.');
@@ -135,33 +111,107 @@ class AuthService {
       throw const AuthException('Kata sandi minimal 8 karakter.');
     }
 
-    final user = UserModel(
-      id: 'usr-pst-${DateTime.now().millisecondsSinceEpoch % 10000}',
-      name: name.trim(),
-      email: normalizedEmail,
-      role: UserRole.peserta,
-      nikOrPassport: nikOrPassport.trim().toUpperCase(),
-      phone: phone.trim(),
-      activePosCode: 'POS-01',
-      createdAt: DateTime.now(),
-    );
+    try {
+      final response = await _client.auth.signUp(
+        email: normalizedEmail,
+        password: password,
+        data: {
+          'full_name': name.trim(),
+          'role': UserRole.peserta.name,
+          'nik_or_passport': nikOrPassport.trim().toUpperCase(),
+          'phone': phone.trim(),
+          'active_pos_code': 'POS-01',
+        },
+      );
 
-    _registeredUsers[normalizedEmail] = (user: user, password: password);
+      final sbUser = response.user;
+      if (sbUser == null) {
+        throw const AuthException('Pendaftaran gagal. Silakan coba lagi.');
+      }
 
-    return AuthResult(
-      token: _generateSimToken(user),
-      user: user,
-    );
+      final session = response.session;
+      if (session == null) {
+        // Muncul jika "Confirm Email" di Supabase Auth masih aktif
+        throw const AuthException(
+          'Pendaftaran berhasil! Silakan cek email untuk verifikasi akun sebelum masuk.',
+        );
+      }
+
+      final user = UserModel(
+        id: sbUser.id,
+        name: name.trim(),
+        email: normalizedEmail,
+        role: UserRole.peserta,
+        nikOrPassport: nikOrPassport.trim().toUpperCase(),
+        phone: phone.trim(),
+        activePosCode: 'POS-01',
+        createdAt: DateTime.tryParse(sbUser.createdAt) ?? DateTime.now(),
+      );
+
+      return AuthResult(
+        token: session.accessToken,
+        user: user,
+      );
+    } on sb.AuthException catch (e) {
+      throw AuthException(_translateAuthError(e.message));
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException('Terjadi kesalahan saat mendaftar: $e');
+    }
   }
 
   Future<void> logout() async {
-    // TODO(api): Panggil POST $apiBaseUrl/auth/logout sebelum hapus sesi lokal.
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    try {
+      await _client.auth.signOut();
+    } catch (_) {
+      // Tetap biarkan proses hapus sesi lokal di AuthProvider berjalan
+    }
   }
 
-  String _generateSimToken(UserModel user) {
-    final epoch = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
-    return 'skk_sim_${user.role.name}_${user.id}_$epoch';
+  UserModel _mapProfileToUserModel({
+    required User sbUser,
+    required Map<String, dynamic>? profile,
+    required UserRole fallbackRole,
+  }) {
+    final roleString = (profile?['role'] as String?) ?? fallbackRole.name;
+    final parsedRole = roleString == UserRole.petugas.name
+        ? UserRole.petugas
+        : UserRole.peserta;
+
+    return UserModel(
+      id: sbUser.id,
+      name: (profile?['full_name'] as String?)?.trim().isNotEmpty == true
+          ? profile!['full_name'] as String
+          : (sbUser.userMetadata?['full_name'] as String?) ??
+              _deriveDisplayName(sbUser.email ?? 'Pengguna'),
+      email: sbUser.email ?? '',
+      role: parsedRole,
+      nikOrPassport: (profile?['nik_or_passport'] as String?) ??
+          (sbUser.userMetadata?['nik_or_passport'] as String?) ??
+          '',
+      phone: (profile?['phone'] as String?) ??
+          (sbUser.userMetadata?['phone'] as String?) ??
+          '',
+      activePosCode: (profile?['active_pos_code'] as String?) ?? 'POS-01',
+      createdAt: profile?['created_at'] != null
+          ? DateTime.tryParse(profile!['created_at'] as String) ?? DateTime.now()
+          : DateTime.tryParse(sbUser.createdAt) ?? DateTime.now(),
+    );
+  }
+
+  String _translateAuthError(String message) {
+    final lower = message.toLowerCase();
+    if (lower.contains('invalid login credentials')) {
+      return 'Email atau kata sandi salah.';
+    }
+    if (lower.contains('user already registered')) {
+      return 'Email ini sudah terdaftar. Silakan langsung masuk.';
+    }
+    if (lower.contains('email not confirmed')) {
+      return 'Email belum diverifikasi. Cek kotak masuk email kamu.';
+    }
+    return message;
   }
 
   String _deriveDisplayName(String email) {

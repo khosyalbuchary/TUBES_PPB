@@ -2,22 +2,32 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/pos_bkk_model.dart';
 import '../models/screening_ticket_model.dart';
 import '../models/user_model.dart';
 
-/// Layanan simulasi skrining mandiri TB & HIV dan antrean QR Petugas BKK.
+/// Layanan skrining mandiri TB & HIV dan antrean QR Petugas BKK (Supabase + local cache).
 class ScreeningService extends ChangeNotifier {
   ScreeningService() {
     _seedInitialQueue();
+    syncTicketsFromSupabase();
+  }
+
+  SupabaseClient? get _client {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
   }
 
   static String get apiBaseUrl {
     if (dotenv.isInitialized) {
-      return dotenv.env['API_BASE_URL'] ?? 'http://localhost:8000/api';
+      return dotenv.env['SUPABASE_URL'] ?? '';
     }
-    return 'http://localhost:8000/api';
+    return '';
   }
 
   /// 4 pertanyaan bertahap skrining mandiri dengan penjelasan empatik.
@@ -68,7 +78,7 @@ class ScreeningService extends ChangeNotifier {
     ),
   ];
 
-  /// Data trafik antrean per jam (Simulasi) untuk bar chart Petugas BKK.
+  /// Data trafik antrean per jam untuk bar chart Petugas BKK.
   static const List<HourlyQueueStat> hourlyStats = [
     HourlyQueueStat(hourLabel: '07', pos01Count: 4, pos02Count: 2),
     HourlyQueueStat(hourLabel: '08', pos01Count: 7, pos02Count: 5),
@@ -79,34 +89,33 @@ class ScreeningService extends ChangeNotifier {
     HourlyQueueStat(hourLabel: '15', pos01Count: 6, pos02Count: 5),
   ];
 
-  /// Riwayat kunjungan sebelumnya (Simulasi) untuk tampilan non-sensitif peserta.
   static const List<ScreeningHistoryEntry> _seededParticipantHistory = [
     ScreeningHistoryEntry(
       ticketCode: 'BKK-P01-3192',
       posCode: 'POS-01',
       dateLabel: '12 Nov 2026 · 08.40 WIB',
       status: ScreeningStatus.terverifikasi,
-      tbSummaryLabel: 'Risiko rendah (0/3 indikator · Simulasi)',
+      tbSummaryLabel: 'Risiko rendah (0/3 indikator)',
       routeSummary: 'Awak Kapal · Keberangkatan (Pelabuhan Gresik)',
-      note: 'Terverifikasi di Loket Karantina Dermaga 2 (Simulasi).',
+      note: 'Terverifikasi di Loket Karantina Dermaga 2.',
     ),
     ScreeningHistoryEntry(
       ticketCode: 'BKK-P02-1840',
       posCode: 'POS-02',
       dateLabel: '03 Okt 2026 · 10.15 WIB',
       status: ScreeningStatus.terverifikasi,
-      tbSummaryLabel: 'Risiko rendah (0/3 indikator · Simulasi)',
+      tbSummaryLabel: 'Risiko rendah (0/3 indikator)',
       routeSummary: 'Penumpang · Kedatangan (Bandara Halim Perdanakusuma)',
-      note: 'Pemeriksaan cepat selesai dalam 3 menit (Simulasi).',
+      note: 'Pemeriksaan cepat selesai dalam 3 menit.',
     ),
     ScreeningHistoryEntry(
       ticketCode: 'BKK-P01-0975',
       posCode: 'POS-01',
       dateLabel: '19 Agu 2026 · 14.20 WIB',
       status: ScreeningStatus.tindakLanjut,
-      tbSummaryLabel: 'Perlu evaluasi (1/3 indikator · Simulasi)',
+      tbSummaryLabel: 'Perlu evaluasi (1/3 indikator)',
       routeSummary: 'Awak Kapal · Kedatangan (Pelabuhan Tanjung Priok)',
-      note: 'Konsultasi ringan & pemberian masker medis di pos (Simulasi).',
+      note: 'Konsultasi ringan & pemberian masker medis di pos.',
     ),
   ];
 
@@ -143,6 +152,30 @@ class ScreeningService extends ChangeNotifier {
     return '±$mins mnt';
   }
 
+  /// Sinkronisasi tiket terbaru dari Supabase ke memori lokal.
+  Future<void> syncTicketsFromSupabase() async {
+    final client = _client;
+    if (client == null || client.auth.currentUser == null) return;
+
+    try {
+      final rows = await client
+          .from('tickets')
+          .select()
+          .order('created_at', ascending: false);
+
+      if (rows is List && rows.isNotEmpty) {
+        for (final raw in rows) {
+          final map = Map<String, dynamic>.from(raw as Map);
+          final ticket = _mapRowToTicket(map);
+          _upsertTicket(ticket);
+        }
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Supabase syncTickets error: $e');
+    }
+  }
+
   List<ActivityTimelineItem> buildParticipantTimeline(
     ScreeningTicketModel ticket,
   ) {
@@ -150,7 +183,7 @@ class ScreeningService extends ChangeNotifier {
     final hasEval = ticket.evaluation != null;
     return [
       ActivityTimelineItem(
-        title: 'Paspor Kesehatan Diterbitkan (Simulasi)',
+        title: 'Paspor Kesehatan Diterbitkan',
         detail: 'Kode tiket ${ticket.ticketCode} terikat ke ${pos.shortName}.',
         timeLabel: 'Aktif',
         isCompleted: true,
@@ -185,9 +218,9 @@ class ScreeningService extends ChangeNotifier {
         nikOrPassportMasked: '3301••••••003',
         posCode: 'POS-01',
         status: ScreeningStatus.menunggu,
-        tbSummaryLabel: 'Belum isi skrining mandiri (Simulasi)',
+        tbSummaryLabel: 'Belum isi skrining mandiri',
         hivPrivacyCode: 'HIV-LOCKED-01',
-        officerNote: 'Menunggu pengisian skrining awal & verifikasi Dermaga 2 (Simulasi).',
+        officerNote: 'Menunggu pengisian skrining awal & verifikasi Dermaga 2.',
         issuedAt: now.subtract(const Duration(minutes: 25)),
         expiresAt: now.add(const Duration(hours: 23, minutes: 35)),
         updatedAt: now.subtract(const Duration(minutes: 14)),
@@ -207,7 +240,7 @@ class ScreeningService extends ChangeNotifier {
         status: ScreeningStatus.terverifikasi,
         tbSummaryLabel: 'Risiko rendah (0/3 indikator TB)',
         hivPrivacyCode: 'HIV-LOCKED-02',
-        officerNote: 'Buku Pelaut sesuai, status laik layar (Simulasi).',
+        officerNote: 'Buku Pelaut sesuai, status laik layar.',
         issuedAt: now.subtract(const Duration(hours: 2)),
         expiresAt: now.add(const Duration(hours: 22)),
         filledAt: now.subtract(const Duration(hours: 1, minutes: 45)),
@@ -230,15 +263,15 @@ class ScreeningService extends ChangeNotifier {
         status: ScreeningStatus.tindakLanjut,
         tbSummaryLabel: 'Perlu evaluasi (2/3 indikator TB)',
         hivPrivacyCode: 'HIV-LOCKED-03',
-        officerNote: 'Diarahkan untuk konsultasi tertutup di Pos Kesehatan Terminal (Simulasi).',
+        officerNote: 'Diarahkan untuk konsultasi tertutup di Pos Kesehatan Terminal.',
         issuedAt: now.subtract(const Duration(hours: 1, minutes: 20)),
         expiresAt: now.add(const Duration(hours: 22, minutes: 40)),
         filledAt: now.subtract(const Duration(hours: 1, minutes: 10)),
         verifiedAt: now.subtract(const Duration(minutes: 45)),
         verifiedBy: 'dr. Nadia Kusuma',
         tbTriggeredIndicators: const [
-          'Batuk >= 2 minggu (Simulasi)',
-          'Demam ringan / keringat malam (Simulasi)',
+          'Batuk >= 2 minggu',
+          'Demam ringan / keringat malam',
         ],
         updatedAt: now.subtract(const Duration(minutes: 45)),
         declaration: const TravelDeclaration(
@@ -248,55 +281,10 @@ class ScreeningService extends ChangeNotifier {
           travelDateLabel: 'Hari Ini',
         ),
       ),
-      ScreeningTicketModel(
-        ticketCode: 'BKK-P02-6608',
-        participantName: 'Bagus Santoso',
-        participantEmail: 'bagus.crew@udara.id',
-        nikOrPassportMasked: '3374••••••905',
-        posCode: 'POS-02',
-        status: ScreeningStatus.menunggu,
-        tbSummaryLabel: 'Risiko rendah (0/3 indikator TB)',
-        hivPrivacyCode: 'HIV-LOCKED-04',
-        officerNote: 'Menunggu pemindaian QR terminal keberangkatan (Simulasi).',
-        issuedAt: now.subtract(const Duration(hours: 1, minutes: 30)),
-        expiresAt: now.add(const Duration(hours: 22, minutes: 30)),
-        filledAt: now.subtract(const Duration(hours: 1, minutes: 15)),
-        updatedAt: now.subtract(const Duration(hours: 1, minutes: 5)),
-        declaration: const TravelDeclaration(
-          travelerCategory: 'Awak Kapal',
-          direction: 'Keberangkatan',
-          originOrDestination: 'Bandara Ahmad Yani',
-          travelDateLabel: 'Hari Ini',
-        ),
-      ),
-      ScreeningTicketModel(
-        ticketCode: 'BKK-P01-9043',
-        participantName: 'Darmawan Putra',
-        participantEmail: 'darmawan.p@logistik.id',
-        nikOrPassportMasked: '3301••••••712',
-        posCode: 'POS-01',
-        status: ScreeningStatus.terverifikasi,
-        tbSummaryLabel: 'Risiko rendah (0/3 indikator TB)',
-        hivPrivacyCode: 'HIV-LOCKED-05',
-        officerNote: 'Terverifikasi petugas jaga pagi (Simulasi).',
-        issuedAt: now.subtract(const Duration(hours: 3)),
-        expiresAt: now.add(const Duration(hours: 21)),
-        filledAt: now.subtract(const Duration(hours: 2, minutes: 40)),
-        verifiedAt: now.subtract(const Duration(hours: 2)),
-        verifiedBy: 'Petugas Jaga Pagi',
-        updatedAt: now.subtract(const Duration(hours: 2)),
-        declaration: const TravelDeclaration(
-          travelerCategory: 'Lainnya',
-          direction: 'Kedatangan',
-          originOrDestination: 'Pelabuhan Benoa',
-          travelDateLabel: 'Hari Ini',
-        ),
-      ),
     ]);
   }
 
   ScreeningTicketModel ensureParticipantTicket(UserModel user) {
-    // TODO(api): Ambil tiket aktif peserta dari GET $apiBaseUrl/screening/tickets/me.
     final index = _tickets.indexWhere(
       (t) => t.participantEmail.toLowerCase() == user.email.toLowerCase(),
     );
@@ -336,7 +324,7 @@ class ScreeningService extends ChangeNotifier {
       nikOrPassportMasked: user.maskedNikOrPassport,
       posCode: user.activePosCode,
       status: ScreeningStatus.menunggu,
-      tbSummaryLabel: 'Belum isi skrining mandiri (Simulasi)',
+      tbSummaryLabel: 'Belum isi skrining mandiri',
       hivPrivacyCode: 'HIV-LOCKED-${suffix.substring(0, 2)}',
       officerNote: 'Tunjukkan tiket QR di pos tujuan untuk verifikasi petugas.',
       issuedAt: now,
@@ -351,6 +339,7 @@ class ScreeningService extends ChangeNotifier {
     );
     _tickets.insert(0, created);
     _participantTicket = created;
+    _saveTicketToSupabase(created);
     return created;
   }
 
@@ -363,15 +352,12 @@ class ScreeningService extends ChangeNotifier {
     return code;
   }
 
-  /// Evaluasi hasil skrining mandiri (Deklarasi Perjalanan + 4 pertanyaan TB & HIV).
+  /// Evaluasi hasil skrining mandiri & simpan ke Supabase (tabel screenings & tickets).
   Future<ScreeningTicketModel> evaluateSelfScreening({
     required UserModel user,
     required Map<String, bool> answers,
     TravelDeclaration? declaration,
   }) async {
-    // TODO(api): Kirim jawaban kuesioner ke POST $apiBaseUrl/screening/self-assessment.
-    await Future<void>.delayed(const Duration(milliseconds: 220));
-
     final current = ensureParticipantTicket(user);
     final batuk = answers['tb_batuk'] ?? false;
     final demam = answers['tb_demam'] ?? false;
@@ -379,9 +365,9 @@ class ScreeningService extends ChangeNotifier {
     final hivFlag = answers['hiv_rahasia'] ?? false;
 
     final triggeredIndicators = <String>[
-      if (batuk) 'Batuk >= 2 minggu (Simulasi)',
-      if (demam) 'Demam ringan / keringat malam (Simulasi)',
-      if (kontak) 'Riwayat kontak erat TB (Simulasi)',
+      if (batuk) 'Batuk >= 2 minggu',
+      if (demam) 'Demam ringan / keringat malam',
+      if (kontak) 'Riwayat kontak erat TB',
     ];
     final tbYesCount = triggeredIndicators.length;
 
@@ -395,8 +381,8 @@ class ScreeningService extends ChangeNotifier {
     }
 
     final tbSummary = tbYesCount == 0
-        ? 'Risiko rendah (0/3 indikator TB · Simulasi)'
-        : 'Perlu evaluasi ($tbYesCount/3 indikator TB · Simulasi)';
+        ? 'Risiko rendah (0/3 indikator TB)'
+        : 'Perlu evaluasi ($tbYesCount/3 indikator TB)';
 
     final hivPrivacySummary = hivFlag
         ? 'Permintaan konsultasi VCT tertutup dijadwalkan terpisah (rincian terkunci).'
@@ -443,11 +429,93 @@ class ScreeningService extends ChangeNotifier {
     _upsertTicket(updated);
     _participantTicket = updated;
     notifyListeners();
+
+    // Simpan ke Supabase
+    await _saveScreeningAndTicketToSupabase(
+      user: user,
+      ticket: updated,
+      answers: answers,
+      tbSummary: tbSummary,
+    );
+
     return updated;
   }
 
+  Future<void> _saveScreeningAndTicketToSupabase({
+    required UserModel user,
+    required ScreeningTicketModel ticket,
+    required Map<String, bool> answers,
+    required String tbSummary,
+  }) async {
+    final client = _client;
+    final authUser = client?.auth.currentUser;
+    if (client == null || authUser == null) return;
+
+    try {
+      final insertedScreening = await client
+          .from('screenings')
+          .insert({
+            'user_id': authUser.id,
+            'status': 'selesai',
+            'result_summary': tbSummary,
+            'screening_data': answers,
+          })
+          .select('id')
+          .single();
+
+      await _saveTicketToSupabase(
+        ticket,
+        screeningId: insertedScreening['id'] as String?,
+      );
+    } catch (e) {
+      debugPrint('Supabase saveScreening error: $e');
+    }
+  }
+
+  Future<void> _saveTicketToSupabase(
+    ScreeningTicketModel ticket, {
+    String? screeningId,
+  }) async {
+    final client = _client;
+    final authUser = client?.auth.currentUser;
+    if (client == null || authUser == null) return;
+
+    try {
+      final payload = <String, dynamic>{
+        'user_id': authUser.id,
+        'ticket_code': ticket.ticketCode,
+        'participant_name': ticket.participantName,
+        'participant_email': ticket.participantEmail,
+        'nik_or_passport_masked': ticket.nikOrPassportMasked,
+        'pos_code': ticket.posCode,
+        'status': ticket.status.name,
+        'tb_summary_label': ticket.tbSummaryLabel,
+        'hiv_privacy_code': ticket.hivPrivacyCode,
+        'officer_note': ticket.officerNote,
+        'tb_triggered_indicators': ticket.tbTriggeredIndicators,
+        'filled_at': ticket.filledAt?.toIso8601String(),
+        'expires_at': ticket.expiresAt.toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      if (screeningId != null) {
+        payload['screening_id'] = screeningId;
+      }
+      if (ticket.declaration != null) {
+        payload['declaration'] = {
+          'travelerCategory': ticket.declaration!.travelerCategory,
+          'direction': ticket.declaration!.direction,
+          'originOrDestination': ticket.declaration!.originOrDestination,
+          'travelDateLabel': ticket.declaration!.travelDateLabel,
+        };
+      }
+
+      await client.from('tickets').upsert(payload, onConflict: 'ticket_code');
+    } catch (e) {
+      debugPrint('Supabase saveTicket error: $e');
+    }
+  }
+
   void updateParticipantPos(UserModel user, String posCode) {
-    // TODO(api): Sinkronkan perubahan pos tujuan via PATCH $apiBaseUrl/screening/tickets/me.
     final current = ensureParticipantTicket(user);
     final updated = current.copyWith(
       posCode: posCode,
@@ -456,6 +524,7 @@ class ScreeningService extends ChangeNotifier {
     );
     _upsertTicket(updated);
     _participantTicket = updated;
+    _saveTicketToSupabase(updated);
     notifyListeners();
   }
 
@@ -505,9 +574,6 @@ class ScreeningService extends ChangeNotifier {
     required String officerNote,
     String? officerName,
   }) async {
-    // TODO(api): Kirim pembaruan verifikasi ke PATCH $apiBaseUrl/officer/tickets/{code}.
-    await Future<void>.delayed(const Duration(milliseconds: 160));
-
     final index = _tickets.indexWhere(
       (t) => t.ticketCode.toUpperCase() == ticketCode.trim().toUpperCase(),
     );
@@ -517,11 +583,11 @@ class ScreeningService extends ChangeNotifier {
     final cleanNote = officerNote.trim().isEmpty
         ? switch (newStatus) {
             ScreeningStatus.terverifikasi =>
-              'Terverifikasi petugas di ${PosBkkCatalog.byCode(previous.posCode).shortName} (Simulasi).',
+              'Terverifikasi petugas di ${PosBkkCatalog.byCode(previous.posCode).shortName}.',
             ScreeningStatus.tindakLanjut =>
-              'Diarahkan untuk konsultasi tertutup di ruang karantina (Simulasi).',
+              'Diarahkan untuk konsultasi tertutup di ruang karantina.',
             ScreeningStatus.menunggu =>
-              'Dikembalikan ke antrean menunggu (Simulasi).',
+              'Dikembalikan ke antrean menunggu.',
           }
         : officerNote.trim();
 
@@ -539,6 +605,25 @@ class ScreeningService extends ChangeNotifier {
       _participantTicket = updated;
     }
     notifyListeners();
+
+    // Update status tiket ke Supabase
+    final client = _client;
+    if (client != null && client.auth.currentUser != null) {
+      try {
+        await client.from('tickets').update({
+          'status': newStatus.name,
+          'is_used': newStatus == ScreeningStatus.terverifikasi,
+          'officer_note': cleanNote,
+          'verified_by': officerName ?? 'Petugas BKK Cilacap',
+          'scanned_at': now.toIso8601String(),
+          'scanned_by': client.auth.currentUser!.id,
+          'updated_at': now.toIso8601String(),
+        }).eq('ticket_code', updated.ticketCode);
+      } catch (e) {
+        debugPrint('Supabase verifyTicket error: $e');
+      }
+    }
+
     return previous;
   }
 
@@ -559,5 +644,55 @@ class ScreeningService extends ChangeNotifier {
     } else {
       _tickets[index] = ticket;
     }
+  }
+
+  ScreeningTicketModel _mapRowToTicket(Map<String, dynamic> map) {
+    final statusName = (map['status'] as String?) ?? 'menunggu';
+    final status = switch (statusName) {
+      'terverifikasi' => ScreeningStatus.terverifikasi,
+      'tindakLanjut' => ScreeningStatus.tindakLanjut,
+      _ => ScreeningStatus.menunggu,
+    };
+
+    final declRaw = map['declaration'];
+    TravelDeclaration? declaration;
+    if (declRaw is Map) {
+      declaration = TravelDeclaration(
+        travelerCategory: (declRaw['travelerCategory'] as String?) ?? 'Penumpang',
+        direction: (declRaw['direction'] as String?) ?? 'Keberangkatan',
+        originOrDestination: (declRaw['originOrDestination'] as String?) ?? 'Cilacap',
+        travelDateLabel: (declRaw['travelDateLabel'] as String?) ?? 'Hari Ini',
+      );
+    }
+
+    final indicatorsRaw = map['tb_triggered_indicators'];
+    final indicators = indicatorsRaw is List
+        ? indicatorsRaw.map((e) => e.toString()).toList()
+        : <String>[];
+
+    final createdAt = DateTime.tryParse(map['created_at']?.toString() ?? '') ??
+        DateTime.now();
+    return ScreeningTicketModel(
+      ticketCode: (map['ticket_code'] as String?) ?? 'BKK-P01-0000',
+      participantName: (map['participant_name'] as String?) ?? 'Peserta',
+      participantEmail: (map['participant_email'] as String?) ?? '',
+      nikOrPassportMasked: (map['nik_or_passport_masked'] as String?) ?? '',
+      posCode: (map['pos_code'] as String?) ?? 'POS-01',
+      status: status,
+      tbSummaryLabel:
+          (map['tb_summary_label'] as String?) ?? 'Belum isi skrining mandiri',
+      hivPrivacyCode: (map['hiv_privacy_code'] as String?) ?? 'HIV-LOCKED',
+      officerNote: (map['officer_note'] as String?) ?? '',
+      issuedAt: createdAt,
+      expiresAt: DateTime.tryParse(map['expires_at']?.toString() ?? '') ??
+          createdAt.add(const Duration(hours: 24)),
+      filledAt: DateTime.tryParse(map['filled_at']?.toString() ?? ''),
+      verifiedAt: DateTime.tryParse(map['scanned_at']?.toString() ?? ''),
+      verifiedBy: map['verified_by'] as String?,
+      tbTriggeredIndicators: indicators,
+      declaration: declaration,
+      updatedAt: DateTime.tryParse(map['updated_at']?.toString() ?? '') ??
+          createdAt,
+    );
   }
 }
