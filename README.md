@@ -1,8 +1,8 @@
-# SiKekar — BKK Cilacap (Prototipe)
+# SiKekar — BKK Cilacap
 
-**SiKekar** (*Sistem Informasi Skrining Penyakit Menular TB & HIV*) adalah prototipe aplikasi lintas platform (**Android** dan **Web/Chrome**) berbasis Flutter untuk mendukung alur layanan skrining kesehatan pelaku perjalanan di **Balai Kekarantinaan Kesehatan (BKK) Cilacap**.
+**SiKekar** (*Sistem Informasi Skrining Penyakit Menular TB & HIV*) adalah aplikasi lintas platform (**Android** dan **Web/Chrome**) berbasis Flutter untuk mendukung alur layanan skrining kesehatan pelaku perjalanan di **Balai Kekarantinaan Kesehatan (BKK) Cilacap**.
 
-> **Status Proyek:** Repositori prototipe terpisah (eksplorasi UI, navigasi, dan alur simulasi) untuk **Tugas Besar Pemrograman Perangkat Bergerak (PPB)** — **Telkom University**. Fitur backend, generator QR resmi, serta hasil pemeriksaan medis saat ini masih menggunakan **data simulasi** sebelum diintegrasikan ke repositori utama tim (`sikap-bkk-cilacap-mobile`).
+> **Status Proyek:** Repositori utama **Tugas Besar Pemrograman Perangkat Bergerak (PPB)** — **Telkom University**. Antarmuka, navigasi multi-peran, dan penyimpanan sesi lokal sudah aktif; layanan backend, generator QR resmi, serta hasil pemeriksaan medis saat ini masih menggunakan **data simulasi** sebelum integrasi API penuh.
 
 ---
 
@@ -104,10 +104,10 @@ Pastikan `.env` terdaftar di `.gitignore` agar kredensial lokal tidak ikut ter-c
 
 ## Cara Menjalankan Proyek
 
-1. **Ambil proyek & masuk ke foldernya**
+1. **Clone repositori**
    ```powershell
-   git clone <url-repo-kamu>
-   cd sikekar_proto
+   git clone [https://github.com/khosyalbuchary/TUBES_PBB.git](https://github.com/khosyalbuchary/TUBES_PBB.git)
+   cd TUBES_PBB
    ```
 
 2. **Siapkan dependency & file `.env`**
@@ -153,3 +153,11 @@ Proyek capstone **Pemrograman Perangkat Bergerak — BKK Cilacap**:
 - **Khosy Al Buchary** — Arsitektur aplikasi, autentikasi, keamanan sesi, dan skrining mandiri.
 - **Azka** — Kode QR, dashboard petugas, dan integrasi API.
 - **Rayhan** — UI/UX, riwayat pemeriksaan, dan dokumentasi.
+
+---
+
+## Rencana Pengembangan Selanjutnya
+
+- Menghubungkan `AuthService` dan `ScreeningService` ke endpoint backend asli serta generator QR resmi.
+- Melengkapi riwayat pemeriksaan dinamis dan penyesuaian akhir sesuai masukan dosen.
+- Menyiapkan build rilis Android (`.aab`) untuk kebutuhan *submission* **Google Play Console**.
