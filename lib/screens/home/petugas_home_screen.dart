@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/pos_bkk_model.dart';
@@ -46,6 +47,8 @@ class _PetugasHomeScreenState extends State<PetugasHomeScreen> {
   final _scanCodeController = TextEditingController();
   final _scanNoteController = TextEditingController();
   ScreeningStatus _scanTargetStatus = ScreeningStatus.terverifikasi;
+  bool _isCameraActive = true;
+  String? _lastScannedCode;
 
   final _searchController = TextEditingController();
   _QueueFilter _queueFilter = _QueueFilter.semua;
@@ -1322,27 +1325,67 @@ class _PetugasHomeScreenState extends State<PetugasHomeScreen> {
     final scannerLeft = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        QrScannerSimulationFrame(
-          activeCode: rawCode,
-          isMatchValid: matchedTicket != null,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            height: 280,
+            color: Colors.black,
+            child: _isCameraActive
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      MobileScanner(
+                        onDetect: (capture) {
+                          final barcodes = capture.barcodes;
+                          if (barcodes.isEmpty) return;
+                          final value = barcodes.first.rawValue?.trim().toUpperCase();
+                          if (value == null || value.isEmpty) return;
+                          if (value == _lastScannedCode) return;
+
+                          _lastScannedCode = value;
+                          applySampleCode(value);
+                        },
+                      ),
+                      // Bingkai bidik sederhana di tengah
+                      Center(
+                        child: Container(
+                          width: 190,
+                          height: 190,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: matchedTicket != null
+                                  ? Colors.greenAccent
+                                  : Colors.white.withOpacity(0.85),
+                              width: 2.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Center(
+                    child: Text(
+                      'Kamera dijeda',
+                      style: TextStyle(color: Colors.white.withOpacity(0.8)),
+                    ),
+                  ),
+          ),
         ),
         const SizedBox(height: 14),
         Row(
           children: [
             Expanded(
               child: TactileButton(
-                label: 'Simulasi Scan Acak',
-                leadingIcon: Icons.bolt_rounded,
+                label: _isCameraActive ? 'Jeda Kamera' : 'Aktifkan Kamera',
+                leadingIcon: _isCameraActive
+                    ? Icons.pause_circle_outline_rounded
+                    : Icons.qr_code_scanner_rounded,
                 onPressed: () {
-                  final randomCode = screening.pickRandomSimulationCode();
-                  _scanCodeController.text = randomCode;
-                  final found = screening.findByCode(randomCode);
-                  if (found != null) {
-                    setState(() {
-                      _scanTargetStatus = ScreeningStatus.terverifikasi;
-                      _scanNoteController.text = found.officerNote;
-                    });
-                  }
+                  setState(() {
+                    _isCameraActive = !_isCameraActive;
+                    if (_isCameraActive) _lastScannedCode = null;
+                  });
                 },
               ),
             ),
@@ -1353,8 +1396,10 @@ class _PetugasHomeScreenState extends State<PetugasHomeScreen> {
                 variant: TactileButtonVariant.secondary,
                 fullWidth: false,
                 onPressed: () {
+                  _lastScannedCode = null;
                   _scanCodeController.clear();
                   _scanNoteController.clear();
+                  setState(() {});
                 },
               ),
             ],

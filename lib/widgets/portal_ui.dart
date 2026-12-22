@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/pos_bkk_model.dart';
@@ -845,16 +846,23 @@ class SimQrCodeBox extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: size,
-            height: size,
-            child: CustomPaint(
-              painter: _SimQrPainter(data: code, foreground: fg),
+          QrImageView(
+            data: code,
+            version: QrVersions.auto,
+            size: size,
+            backgroundColor: bg,
+            eyeStyle: QrEyeStyle(
+              eyeShape: QrEyeShape.square,
+              color: fg,
+            ),
+            dataModuleStyle: QrDataModuleStyle(
+              dataModuleShape: QrDataModuleShape.square,
+              color: fg,
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            '$code · SIMULASI',
+            code,
             style: AppTypography.mono(
               color: highContrastLight
                   ? const Color(0xFF52605C)
