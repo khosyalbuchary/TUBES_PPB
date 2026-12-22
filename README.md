@@ -170,7 +170,7 @@ Pastikan `.env` terdaftar di `.gitignore` agar kredensial lokal tidak ikut ter-c
 Proyek capstone **Pemrograman Perangkat Bergerak — BKK Cilacap**:
 - **Khosy Al Buchary** — Arsitektur aplikasi, autentikasi, keamanan sesi, dan skrining mandiri.
 - **Azka** — Kode QR, dashboard petugas, dan integrasi API.
-- **Rayhan** — UI/UX, riwayat pemeriksaan, dan dokumentasi.
+- **Raihan** — UI/UX, riwayat pemeriksaan, dan dokumentasi.
 
 ---
 
