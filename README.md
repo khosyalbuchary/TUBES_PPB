@@ -124,7 +124,7 @@ Pastikan `.env` terdaftar di `.gitignore` agar kredensial lokal tidak ikut ter-c
 
 1. **Clone repositori**
    ```powershell
-   git clone [https://github.com/khosyalbuchary/TUBES_PBB.git](https://github.com/khosyalbuchary/TUBES_PBB.git)
+   git clone https://github.com/khosyalbuchary/TUBES_PBB.git
    cd TUBES_PBB
    ```
 
