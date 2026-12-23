@@ -100,7 +100,5 @@ lib/
 │       ├── peserta_home_screen.dart
 │       └── petugas_home_screen.dart
 └── main.dart
-docs/
-└── screenshots/                      # Dokumentasi tampilan aplikasi
 test/
 └── widget_test.dart
