@@ -2,7 +2,7 @@
 
 **SiKekar** (*Sistem Informasi Skrining Penyakit Menular TB & HIV*) adalah aplikasi lintas platform (**Android** dan **Web/Chrome**) berbasis Flutter untuk mendukung alur layanan skrining kesehatan pelaku perjalanan di **Balai Kekarantinaan Kesehatan (BKK) Cilacap**.
 
-> **Status Proyek:** Repositori utama **Tugas Besar Pemrograman Perangkat Bergerak (PPB)** — **Telkom University**. Antarmuka, navigasi multi-peran, dan penyimpanan sesi lokal sudah aktif; layanan backend, generator QR resmi, serta hasil pemeriksaan medis saat ini masih menggunakan **data simulasi** sebelum integrasi API penuh.
+> **Status Proyek:** Repositori utama **Tugas Besar Pemrograman Perangkat Bergerak (PPB)** — **Telkom University**. Antarmuka, navigasi multi-peran, penyimpanan sesi lokal, build rilis Android (`app-release.aab`, 79.6 MB), serta proses pendaftaran akun developer **Google Play Console** (`SiKekar Dev`) telah diselesaikan sesuai ketentuan Tubes. Layanan backend, generator QR resmi, serta hasil pemeriksaan medis saat ini masih menggunakan **data simulasi** sebelum integrasi API penuh.
 
 ---
 
@@ -104,70 +104,3 @@ docs/
 └── screenshots/                      # Dokumentasi tampilan aplikasi
 test/
 └── widget_test.dart
-```
-
----
-
-## Konfigurasi Lingkungan (`.env`)
-
-Buat file `.env` di root proyek (sejajar dengan `pubspec.yaml`) dengan menyalin dari `.env.example`:
-
-```env
-API_BASE_URL=http://localhost:8000/api
-```
-
-Pastikan `.env` terdaftar di `.gitignore` agar kredensial lokal tidak ikut ter-commit ke GitHub.
-
----
-
-## Cara Menjalankan Proyek
-
-1. **Clone repositori**
-   ```powershell
-   git clone https://github.com/khosyalbuchary/TUBES_PBB.git
-   cd TUBES_PBB
-   ```
-
-2. **Siapkan dependency & file `.env`**
-   ```powershell
-   Copy-Item .env.example .env
-   flutter pub get
-   ```
-
-3. **Jalankan di Web (Chrome)**
-   ```powershell
-   flutter run -d chrome
-   ```
-   > Jika koneksi debugger Chrome terasa lambat, gunakan mode rilis untuk mengecek tampilan dan animasi dengan lebih cepat:
-   > ```powershell
-   > flutter run -d chrome --release
-   > ```
-
-4. **Jalankan di Android (perangkat fisik USB / emulator)**
-   ```powershell
-   flutter run
-   ```
-
-5. **Pemeriksaan kode & build web**
-   ```powershell
-   flutter analyze
-   flutter test
-   flutter build web --no-tree-shake-icons
-   ```
-
----
-
-## Catatan Data Uji & Privasi
-
-- Gunakan tombol **Isi data uji** di halaman **Login** (tersedia pilihan **Peserta** dan **Petugas BKK**) atau **Register** untuk masuk tanpa backend aktif.
-- Seluruh nama peserta/petugas (*Raka Pratama*, *dr. Nadia Kusuma*), nomor identitas, jam layanan pos, kontak bantuan, indikator gejala, dan kode QR dalam repositori ini adalah **data simulasi**.
-- Kuesioner skrining awal **bukan diagnosis medis**. Seluruh stub integrasi backend ditandai komentar `// TODO(api): ...` di dalam folder `lib/services/`.
-
----
-
-## Tim & Pembagian Tugas
-
-Proyek capstone **Pemrograman Perangkat Bergerak — BKK Cilacap**:
-- **Khosy Al Buchary** — Arsitektur aplikasi, autentikasi, keamanan sesi, dan skrining mandiri.
-- **Azka** — Kode QR, dashboard petugas, dan integrasi API.
-- **Raihan** — UI/UX, riwayat pemeriksaan, dan dokumentasi.
