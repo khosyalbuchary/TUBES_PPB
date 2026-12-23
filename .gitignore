@@ -51,3 +51,8 @@ app.*.map.json
 .widget_preview/
 
 .vscode/templates
+
+android/key.properties
+android/app/upload-keystore.jks
+*.jks
+*.keystore
