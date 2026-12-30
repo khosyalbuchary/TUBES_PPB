@@ -78,7 +78,7 @@ Kompatibilitas lintas platform dijaga dengan menghindari impor `dart:io`, memaka
 
 ### 1. Clone Repositori
 ```bash
-git clone [https://github.com/khosyalbuchary/TUBES_PPB.git](https://github.com/khosyalbuchary/TUBES_PPB.git)
+git clone https://github.com/khosyalbuchary/TUBES_PPB.git
 cd TUBES_PPB
 ```
 
