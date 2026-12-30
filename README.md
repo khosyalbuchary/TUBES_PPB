@@ -133,18 +133,6 @@ Saat aplikasi berbasis Supabase berjalan normal, log terminal biasanya menampilk
 flutter analyze
 flutter test
 ```
-
-### 6. (Opsional) Regenerate Ikon / Splash Screen & Build Rilis Android
-Jika Anda memperbarui file `assets/icon/app_icon.png` atau konfigurasi warna di `pubspec.yaml`:
-```bash
-dart run flutter_launcher_icons
-dart run flutter_native_splash:create
-```
-
-Untuk membuat build rilis Android (`.aab`):
-```bash
-flutter build appbundle --release
-```
 *(Membutuhkan konfigurasi signing/keystore lokal di luar repositori publik.)*
 
 ### Troubleshooting Singkat
