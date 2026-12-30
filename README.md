@@ -66,39 +66,94 @@
 
 Kompatibilitas lintas platform dijaga dengan menghindari impor `dart:io`, memakai `kIsWeb` / `defaultTargetPlatform`, serta membungkus `HapticFeedback` dengan pengecekan `!kIsWeb`.
 
----
+## Cara Menjalankan Proyek
 
-## Struktur Folder (Clean Architecture)
+### Prasyarat
+- **Flutter SDK & Dart** (sudah terpasang dan terdaftar di `PATH`; cek dengan `flutter doctor`).
+- **Git** untuk meng-clone repositori.
+- **Google Chrome** (untuk target **Web**) dan/atau **Android Emulator / perangkat fisik Android** dengan *USB Debugging* aktif (untuk target **Android**).
+- Editor seperti **VS Code** atau **Android Studio** *(opsional)*.
 
-```text
-lib/
-├── core/
-│   ├── routes/
-│   │   └── app_router.dart           # Konfigurasi GoRouter, guard peran & transisi
-│   ├── security/
-│   │   └── token_storage.dart        # Penyimpanan token, sesi, tema + fallback memory
-│   └── theme/
-│       └── app_theme.dart            # Palet warna & ThemeData (Terang / Gelap)
-├── models/
-│   ├── pos_bkk_model.dart            # Data POS-01 & POS-02
-│   ├── screening_ticket_model.dart   # Model tiket, status, risiko & hasil skrining
-│   └── user_model.dart               # UserRole & UserModel
-├── providers/
-│   ├── auth_provider.dart            # State autentikasi & pemulihan sesi
-│   └── theme_provider.dart           # State toggle Mode Terang / Gelap
-├── services/
-│   ├── auth_service.dart             # Stub simulasi autentikasi (TODO integrasi API)
-│   └── screening_service.dart        # Stub simulasi skrining TB/HIV & antrean petugas
-├── widgets/
-│   ├── portal_ui.dart                # Peta vektor Cilacap, kartu tiket QR, komponen UI
-│   └── sikekar_motion.dart           # Komponen transisi, tombol taktil & animasi mikro
-├── screens/
-│   ├── auth/
-│   │   ├── login_screen.dart
-│   │   └── register_screen.dart
-│   └── home/
-│       ├── peserta_home_screen.dart
-│       └── petugas_home_screen.dart
-└── main.dart
-test/
-└── widget_test.dart
+> **Catatan:** Untuk autentikasi berbasis **Supabase Cloud**, proyek ini **tidak** memerlukan server Supabase lokal/Docker—cukup koneksi internet dan file `.env` yang valid.
+
+### 1. Clone Repositori
+```bash
+git clone [https://github.com/khosyalbuchary/TUBES_PPB.git](https://github.com/khosyalbuchary/TUBES_PPB.git)
+cd TUBES_PPB
+```
+
+### 2. Install Dependencies
+```bash
+flutter pub get
+```
+
+### 3. Konfigurasi File `.env`
+Salin template `.env.example` menjadi file baru bernama **`.env`** di folder root proyek (sejajar dengan `pubspec.yaml`):
+
+- **PowerShell (Windows):**
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+- **Command Prompt (Windows):**
+  ```bat
+  copy .env.example .env
+  ```
+- **macOS / Linux / Git Bash:**
+  ```bash
+  cp .env.example .env
+  ```
+
+Isi file `.env` dengan kredensial proyek (tanpa spasi di sekitar `=` dan tanpa tanda kutip tambahan):
+```env
+API_BASE_URL=http://localhost:8000/api
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_ANON_KEY=<publishable-atau-anon-key-anda>
+```
+
+> **Penting:** Pastikan file `.env` menggunakan encoding **UTF-8**, terdaftar di bawah `flutter:` → `assets:` pada `pubspec.yaml`, dan **tidak di-commit ke GitHub** (sudah diabaikan oleh `.gitignore`). Untuk anggota tim, minta nilai kredensial resmi melalui jalur privat.
+
+### 4. Jalankan Aplikasi
+
+- **Web (Google Chrome):**
+  ```bash
+  flutter run -d chrome
+  ```
+
+- **Android (Emulator / Perangkat Fisik):**
+  ```bash
+  flutter devices
+  flutter run -d <device_id>
+  ```
+  *(Jika hanya ada satu perangkat aktif, cukup jalankan `flutter run`.)*
+
+Saat aplikasi berbasis Supabase berjalan normal, log terminal biasanya menampilkan baris `***** Supabase init completed *****`.
+
+### 5. Analisis Kode & Pengujian
+```bash
+flutter analyze
+flutter test
+```
+
+### 6. (Opsional) Regenerate Ikon / Splash Screen & Build Rilis Android
+Jika Anda memperbarui file `assets/icon/app_icon.png` atau konfigurasi warna di `pubspec.yaml`:
+```bash
+dart run flutter_launcher_icons
+dart run flutter_native_splash:create
+```
+
+Untuk membuat build rilis Android (`.aab`):
+```bash
+flutter build appbundle --release
+```
+*(Membutuhkan konfigurasi signing/keystore lokal di luar repositori publik.)*
+
+### Troubleshooting Singkat
+- **Muncul error `"You must initialize the supabase instance before calling Supabase.instance"`:** biasanya disebabkan file `.env` belum dibuat, nilainya masih kosong/placeholder, nama variabel belum persis `SUPABASE_URL` dan `SUPABASE_ANON_KEY`, atau `- .env` belum terdaftar di `assets:` pada `pubspec.yaml`. Setelah memperbaiki `.env`, hentikan total aplikasi (`q` di terminal) lalu jalankan ulang secara bersih:
+  ```bash
+  flutter clean
+  flutter pub get
+  flutter run -d chrome
+  ```
+- **Jika Chrome tidak dapat memuat file `.env`:** Anda juga dapat meneruskan konfigurasi saat *run* menggunakan `--dart-define` (jika `lib/main.dart` sudah mendukung pembacaan `String.fromEnvironment`).
+- **Tampilan logo atau splash screen lama masih muncul di Chrome:** jalankan ulang `dart run flutter_native_splash:create`, lakukan *clean run*, lalu tekan **`Ctrl + Shift + R`** di Chrome (atau buka lewat jendela **Incognito**) untuk membersihkan cache browser.
+- **Akun Demo / Petugas:** gunakan tombol **Isi data uji** di halaman Login/Register atau akun yang sudah terdaftar di **Supabase Authentication** proyek tim. Registrasi publik hanya diperuntukkan bagi **Peserta**; akun **Petugas BKK** dikelola secara internal.
